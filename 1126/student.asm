@@ -1,14 +1,13 @@
 ; ------------------------------------------------------------
 ; 학생 3명의 학번과 점수를 입력받아 학점을 매기고,
-; 성적표, 평균, 최고점 학생을 출력하는 프로그램
+; 학번, 점수, 학점을 표로 출력하는 프로그램
 ; Visual Studio + MASM + Irvine32 라이브러리 기준 (x86)
 ;
 ; 사용한 개념
 ;   STRUCT      : 학생 한 명의 정보(학번, 점수, 학점)를 묶음   (10장)
 ;   MACRO       : 문자열 출력을 한 줄로 줄이는 mPrint            (10장)
 ;   PROC / USES : 입력, 학점 판정, 출력을 프로시저로 분리       (5, 8장)
-;   조건 점프   : 점수 범위 검사, 학점 판정, 최고점 비교          (6장)
-;   DIV         : 합계 / 학생 수 = 평균                          (7장)
+;   조건 점프   : 점수 범위 검사, 학점 판정                       (6장)
 ;   배열 순회   : ESI 포인터 + TYPE Student 만큼 증가            (4, 9장)
 ; ------------------------------------------------------------
 INCLUDE Irvine32.inc
@@ -107,16 +106,14 @@ GradeC: mov al, 'C'
 GetGrade ENDP
 
 ; ------------------------------------------------------------
-; PrintReport : 성적표, 평균, 최고점 학생 출력
+; PrintReport : 학번, 점수, 학점을 표로 출력
 ; ------------------------------------------------------------
-PrintReport PROC USES eax ebx ecx edx esi edi
+PrintReport PROC USES eax ecx esi
     mPrint <"ID", 9, "Score", 9, "Grade">
     call Crlf
 
     mov  esi, OFFSET students      ; ESI = 현재 학생
-    mov  edi, esi                  ; EDI = 최고점 학생 (처음엔 1번)
-    mov  ebx, 0                    ; EBX = 점수 합계
-    mov  ecx, COUNT
+    mov  ecx, COUNT                ; ECX = 남은 학생 수
 
 PrintLoop:
     mov  eax, (Student PTR [esi]).id
@@ -124,39 +121,14 @@ PrintLoop:
     mPrint <9>
     mov  eax, (Student PTR [esi]).score
     call WriteDec
-    add  ebx, eax                  ; 합계 누적
     mPrint <9>
     mov  al, (Student PTR [esi]).grade
     call WriteChar
     call Crlf
 
-    mov  eax, (Student PTR [esi]).score
-    cmp  eax, (Student PTR [edi]).score
-    jbe  NotTop                    ; 지금까지 최고점보다 크지 않으면 건너뜀
-    mov  edi, esi                  ; 최고점 학생 갱신
-NotTop:
-    add  esi, TYPE Student
+    add  esi, TYPE Student         ; 다음 학생으로
     dec  ecx
     jnz  PrintLoop
-
-    ; 평균 = 합계 / COUNT
-    mov  eax, ebx
-    mov  edx, 0
-    mov  ecx, COUNT
-    div  ecx                       ; EAX = 몫(평균), EDX = 나머지
-    call Crlf
-    mPrint "Average = "
-    call WriteDec
-    call Crlf
-
-    mPrint "Top     = "
-    mov  eax, (Student PTR [edi]).id
-    call WriteDec
-    mPrint " ("
-    mov  eax, (Student PTR [edi]).score
-    call WriteDec
-    mPrint ")"
-    call Crlf
     ret
 PrintReport ENDP
 
