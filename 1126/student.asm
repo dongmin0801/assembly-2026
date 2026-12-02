@@ -40,6 +40,8 @@ main PROC
     call InputStudents
     call Crlf
     call PrintReport
+    call Crlf
+    call WaitMsg                   ; 아무 키나 누를 때까지 창 유지
     exit
 main ENDP
 
@@ -51,11 +53,20 @@ InputStudents PROC USES eax esi edi
     mov  edi, 1                    ; EDI = 학생 번호 (1부터)
 
 NextStudent:
+ReadID:
     mPrint "Student "
     mov  eax, edi
     call WriteDec
     mPrint " ID   : "
-    call ReadDec
+    call ReadInt                   ; 부호 있는 정수 입력 (음수도 읽음)
+    jo   InvalidID                 ; 숫자가 아니면 OF = 1
+    cmp  eax, 0
+    jg   ValidID                   ; 양수만 통과
+InvalidID:
+    mPrint "  -> Enter a positive number."
+    call Crlf
+    jmp  ReadID
+ValidID:
     mov  (Student PTR [esi]).id, eax
 
 ReadScore:
@@ -63,10 +74,12 @@ ReadScore:
     mov  eax, edi
     call WriteDec
     mPrint " score: "
-    call ReadDec                   ; 숫자가 아니면 CF = 1
-    jc   BadScore
+    call ReadInt                   ; 부호 있는 정수 입력 (음수도 읽음)
+    jo   BadScore                  ; 숫자가 아니면 OF = 1
+    cmp  eax, 0
+    jl   BadScore                  ; 음수면 다시 입력
     cmp  eax, 100
-    jbe  ScoreOK                   ; 0 ~ 100 이면 통과
+    jle  ScoreOK                   ; 0 ~ 100 이면 통과
 BadScore:
     mPrint "  -> Enter a number from 0 to 100."
     call Crlf
